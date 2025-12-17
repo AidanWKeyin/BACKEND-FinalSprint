@@ -1,0 +1,34 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: aviation-mysql
+    environment:
+      MYSQL_DATABASE: aviation
+      MYSQL_USER: aviation
+      MYSQL_PASSWORD: aviation
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3306:3306"
+    volumes:
+      - aviation_mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+
+  api:
+    build: .
+    container_name: aviation-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/aviation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: aviation
+      DB_PASS: aviation
+    ports:
+      - "8080:8080"
+
+volumes:
+  aviation_mysql_data:

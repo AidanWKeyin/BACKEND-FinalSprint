@@ -1,7 +1,8 @@
 services:
-  db:
-    image: mysql:8.0
+  aviation-mysql:
+    image: mysql:8.0.44
     container_name: aviation-mysql
+    restart: unless-stopped
     environment:
       MYSQL_DATABASE: aviation
       MYSQL_USER: aviation
@@ -12,23 +13,36 @@ services:
     volumes:
       - aviation_mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot --silent"]
       interval: 5s
       timeout: 5s
-      retries: 25
+      retries: 20
 
-  api:
-    build: .
+  aviation-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: aviation-api
+    restart: unless-stopped
     depends_on:
-      db:
+      aviation-mysql:
         condition: service_healthy
-    environment:
-      DB_URL: jdbc:mysql://db:3306/aviation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-      DB_USER: aviation
-      DB_PASS: aviation
     ports:
       - "8080:8080"
+    environment:
+      # ---- DATASOURCE SETTINGS ----
+      SPRING_DATASOURCE_URL: jdbc:mysql://aviation-mysql:3306/aviation?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: aviation
+      SPRING_DATASOURCE_PASSWORD: aviation
+
+      # ---- JPA SETTINGS ----
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: org.hibernate.dialect.MySQLDialect
+      environment:
+      SPRING_FLYWAY_ENABLED: "false"
+
+
+     
 
 volumes:
   aviation_mysql_data:
